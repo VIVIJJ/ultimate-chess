@@ -790,6 +790,7 @@
 	let activeDrawColor = 'orange';
 	let undoStack = [];
 	let showLastMoveInSandbox = true;
+	let botPendingQuality = null;
 	const sbToggleLastMoveBtn = document.getElementById('sbToggleLastMoveBtn');
 
 	const DRAW_COLORS = {
@@ -1066,7 +1067,7 @@
 	};
 
 	// ==================== ОНЛАЙН, АККАУНТЫ И ЭЛО ====================
-	let onlineState = { active: false, matchId: null, myColor: null, user: null, profile: null, channel: null };
+	let onlineState = { active: false, matchId: null, myColor: null, user: null, profile: null, channel: null, pollInterval: null };
 
 	const userInfoText = document.getElementById('userInfoText');
 	const openAuthBtn = document.getElementById('openAuthBtn');
@@ -1210,12 +1211,10 @@
 	modeSelect.addEventListener('change', () => {
 		const mode = modeSelect.value;
 
-		// 1. Показываем/скрываем сложность бота и панель песочницы
 		diffSelect.style.display = mode === 'bot' ? 'block' : 'none';
 		diffLabel.style.display = mode === 'bot' ? 'block' : 'none';
 		sandboxPanel.classList.toggle('active', mode === 'sandbox');
 
-		// 2. Обработка онлайна и остальных режимов
 		if (mode === 'online') {
 			if (!onlineState.user) {
 				modeSelect.value = 'bot';
@@ -1304,6 +1303,37 @@
 		}
 	}
 
+	function handleOnlineMatchFinished(m) {
+		if (gameState.gameOver) return;
+		gameState.gameOver = true;
+		if (gameState.timerInterval) clearInterval(gameState.timerInterval);
+		if (onlineState.pollInterval) { clearInterval(onlineState.pollInterval); onlineState.pollInterval = null; }
+
+		const isTimeout = gameState.timeWhite <= 0 || gameState.timeBlack <= 0;
+		const isCheckmateOrStalemate = !hasAnyLegalMoves(gameState.board, gameState.turn);
+		let finishMsg = '';
+
+		if (isTimeout) {
+			const iWon = m.winner === onlineState.myColor;
+			finishMsg = iWon ? '⏰ Время соперника вышло — вы победили!' : '⏰ Ваше время вышло — победа соперника';
+		} else if (m.winner === 'aborted') {
+			finishMsg = '⚠️ Матч отменён (менее 3 ходов) — очки не начислены';
+		} else if (m.winner === 'draw') {
+			finishMsg = '🤝 Ничья!';
+		} else if (!isCheckmateOrStalemate) {
+			const iWon = m.winner === onlineState.myColor;
+			finishMsg = iWon
+				? '🏳️ Соперник сдался! Вы победили (+Эло)'
+				: '🏳️ Вы сдались. Победа соперника (-Эло)';
+		} else {
+			finishMsg = m.winner === 'w' ? '🏆 Мат! Победили белые' : '🏆 Мат! Победили чёрные';
+		}
+
+		statusEl.textContent = finishMsg;
+		setControlsLocked(false);
+		refreshUserSession();
+	}
+
 	function subscribeToMatch(matchId, myColor) {
 		if (onlineState.channel) sbClient.removeChannel(onlineState.channel);
 		onlineState.channel = sbClient
@@ -1312,42 +1342,33 @@
 				const m = payload.new;
 				if (!onlineState.active && m.status === 'playing') { startOnlineSession(m, myColor).catch(console.error); return; }
 				if (onlineState.active && m.turn === myColor && m.board_json) {
+					const prevBoard = cloneBoard(gameState.board);
+					const prevLastMove = m.last_move;
+
 					gameState.board = m.board_json;
 					gameState.turn = m.turn;
 					gameState.lastMove = m.last_move;
 					gameState.captured = m.captured_json || { w: [], b: [] };
 					gameState.castlingRights = m.castling_json || gameState.castlingRights;
 					gameState.enPassantTarget = m.en_passant_json || null;
+
+					if (prevLastMove && prevLastMove.from && prevLastMove.to) {
+						const oppColor = myColor === 'w' ? 'b' : 'w';
+						const quality = evaluateMoveQuality(prevBoard, prevLastMove.from, prevLastMove.to, oppColor);
+						const colName = (i) => String.fromCharCode(97 + i);
+						const moveNotation = `${colName(prevLastMove.from.c)}${BOARD_SIZE - prevLastMove.from.r} → ${colName(prevLastMove.to.c)}${BOARD_SIZE - prevLastMove.to.r}`;
+						let entry = `${oppColor === 'w' ? 'Б' : 'Ч'}: ${moveNotation}`;
+						if (quality && quality.label) entry += ` <span class="move-badge ${quality.cls}">${quality.label}</span>`;
+						gameState.moveHistory.push(entry);
+						historyEl.innerHTML = gameState.moveHistory.join('<br>');
+						historyEl.scrollTop = historyEl.scrollHeight;
+					}
+
 					updateStatus();
 					renderBoard(m.last_move ? [m.last_move] : []);
 				}
 				if (m.status === 'finished' && !gameState.gameOver) {
-					gameState.gameOver = true;
-					if (gameState.timerInterval) clearInterval(gameState.timerInterval);
-
-					const isTimeout = gameState.timeWhite <= 0 || gameState.timeBlack <= 0;
-					const isCheckmateOrStalemate = !hasAnyLegalMoves(gameState.board, gameState.turn);
-					let finishMsg = '';
-
-					if (isTimeout) {
-						const iWon = m.winner === onlineState.myColor;
-						finishMsg = iWon ? '⏰ Время соперника вышло — вы победили!' : '⏰ Ваше время вышло — победа соперника';
-					} else if (m.winner === 'aborted') {
-						finishMsg = '⚠️ Матч отменён (менее 3 ходов) — очки не начислены';
-					} else if (m.winner === 'draw') {
-						finishMsg = '🤝 Ничья!';
-					} else if (!isCheckmateOrStalemate) {
-						const iWon = m.winner === onlineState.myColor;
-						finishMsg = iWon
-							? '🏳️ Соперник сдался! Вы победили (+Эло)'
-							: '🏳️ Вы сдались. Победа соперника (-Эло)';
-					} else {
-						finishMsg = m.winner === 'w' ? '🏆 Мат! Победили белые' : '🏆 Мат! Победили чёрные';
-					}
-
-					statusEl.textContent = finishMsg;
-					setControlsLocked(false);
-					refreshUserSession();
+					handleOnlineMatchFinished(m);
 				}
 			}).subscribe();
 	}
@@ -1370,6 +1391,22 @@
 		statusEl.textContent = `Онлайн (${match.white_name} vs ${match.black_name}) • Вы за ${myColor === 'w' ? 'Белых' : 'Чёрных'}`;
 		renderBoard();
 		if (myColor === 'b') subscribeToMatch(match.id, 'b');
+
+		// Страховочный polling на случай, если Realtime не сработал
+		if (onlineState.pollInterval) clearInterval(onlineState.pollInterval);
+		onlineState.pollInterval = setInterval(async () => {
+			if (!onlineState.active || !onlineState.matchId) return;
+			if (gameState.gameOver) return;
+			const { data: m } = await sbClient
+				.from('matches')
+				.select('status, winner, last_move, board_json, turn, captured_json, castling_json, en_passant_json')
+				.eq('id', onlineState.matchId)
+				.single();
+			if (!m) return;
+			if (m.status === 'finished' && !gameState.gameOver) {
+				handleOnlineMatchFinished(m);
+			}
+		}, 3000);
 
 		const { data: playersData } = await sbClient
 			.from('profiles')
@@ -1408,6 +1445,7 @@
 
 	function leaveOnlineMatch() {
 		if (onlineState.channel) sbClient.removeChannel(onlineState.channel);
+		if (onlineState.pollInterval) { clearInterval(onlineState.pollInterval); onlineState.pollInterval = null; }
 		onlineState.active = false;
 		onlineState.matchId = null;
 		onlineState.myColor = null;
@@ -1666,6 +1704,7 @@
 		resetHintsForMode();
 		drawings = [];
 		undoStack = [];
+		botPendingQuality = null;
 		renderDrawings();
 		setupTimers();
 		updateSandboxUI();
@@ -1979,7 +2018,10 @@
 		if (!needsPromotion) {
 			const evalAfter = analyzePosition(gameState.board, gameState.turn).score;
 			updateEvalBar(evalAfter);
-			const quality = classifyMoveQuality(analysisBefore, evalAfter, moverColor, from, to, gameState.board);
+			const quality = (moverColor === 'b' && botPendingQuality)
+				? botPendingQuality
+				: classifyMoveQuality(analysisBefore, evalAfter, moverColor, from, to, gameState.board);
+			botPendingQuality = null;
 			const lastIdx = gameState.moveHistory.length - 1;
 			gameState.moveHistory[lastIdx] += ` <span class="move-badge ${quality.cls}">${quality.label}</span>`;
 			historyEl.innerHTML = gameState.moveHistory.join('<br>');
@@ -2083,6 +2125,7 @@
 			}
 			chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
 		}
+		botPendingQuality = evaluateMoveQuality(gameState.board, chosen.from, chosen.to, 'b');
 		executeMoveWithAnimation(chosen.from, chosen.to);
 	}
 
@@ -2425,6 +2468,17 @@
 		};
 	}
 
+	function evaluateMoveQuality(boardBefore, from, to, movingColor) {
+		if (!boardBefore || !from || !to) return { label: '', cls: '' };
+		const analysisBefore = analyzePosition(boardBefore, movingColor);
+		analysisBefore.capturedVal = boardBefore[to.r][to.c] ? PIECE_META[boardBefore[to.r][to.c].type].val : 0;
+		const boardAfter = simulateMove(boardBefore, from, to, movingColor);
+		const enemy = movingColor === 'w' ? 'b' : 'w';
+		const analysisAfterEnemy = analyzePosition(boardAfter, enemy);
+		const evalAfter = movingColor === 'w' ? -analysisAfterEnemy.score : analysisAfterEnemy.score;
+		return classifyMoveQuality(analysisBefore, evalAfter, movingColor, from, to, boardAfter);
+	}
+
 	function updateEvalBar(score) {
 		const clamped = Math.max(-15, Math.min(15, score));
 		const whitePercent = 50 + (clamped / 15) * 46;
@@ -2483,6 +2537,9 @@
 				p_winner: winner,
 				p_moves_count: gameState.moveHistory.length
 			});
+			await sbClient.from('matches')
+				.update({ status: 'finished', winner })
+				.eq('id', onlineState.matchId);
 			gameState.gameOver = true;
 			statusEl.textContent = gameState.moveHistory.length < 6
 				? '⚠️ Вы вышли в начале партии — рейтинг не изменён'
