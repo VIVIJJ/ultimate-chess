@@ -3,7 +3,8 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>Шахматы — Полная система (16 фигур + Песочница + Онлайн)</title>
+	<title>Ultimate Chess</title>
+	<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👑</text></svg>">
 	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 	<style>
 		:root {
@@ -400,46 +401,40 @@
 
 		/* Адаптация под планшеты и смартфоны */
 		@media (max-width: 860px) {
-			body {
-				padding: 8px;
-			}
-
-			.game-container {
-				flex-direction: column;
-				align-items: center;
-				gap: 14px;
-			}
-
-			.board-with-eval {
-				gap: 6px;
-			}
-
-			.eval-bar {
-				width: 18px;
-			}
-			.eval-score {
-				font-size: 0.62rem;
-			}
-
-			.sidebar {
-				width: 100%;
-				max-width: 520px;
-				padding: 14px;
-			}
-
-			.sb-palette {
-				grid-template-columns: repeat(4, 1fr);
-			}
-
-			.modal-box {
-				padding: 16px;
-				max-width: 96vw;
-			}
-
-			.roster-grid {
-				grid-template-columns: 1fr;
-			}
+			body { padding: 8px; }
+			.game-container { flex-direction: column; align-items: center; gap: 14px; }
+			.board-with-eval { gap: 6px; }
+			.eval-bar { width: 18px; }
+			.eval-score { font-size: 0.62rem; }
+			.sidebar { width: 100%; max-width: 520px; padding: 14px; }
+			.sb-palette { grid-template-columns: repeat(4, 1fr); }
+			.modal-box { padding: 16px; max-width: 96vw; }
+			.roster-grid { grid-template-columns: 1fr; }
 		}
+
+		/* Профиль: карточки статов */
+		.profile-stats-grid {
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+			gap: 8px;
+		}
+		.profile-stat {
+			background: #16161d;
+			padding: 8px 10px;
+			border-radius: 6px;
+			border: 1px solid #383848;
+			font-size: 0.85rem;
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+		}
+		.profile-stat .label { color: #888; font-size: 0.72rem; }
+		.profile-stat .value { font-weight: 800; font-size: 1rem; color: #fff; }
+		.profile-stat .value.gold { color: #fdcb6e; }
+		.profile-stat .value.cyan { color: #00cec9; }
+		.profile-stat .value.green { color: #00b894; }
+		.profile-stat .value.red { color: #e17055; }
+		.profile-stat .value.blue { color: #0984e3; }
 	</style>
 </head>
 <body>
@@ -491,7 +486,7 @@
 
 	<div class="sidebar">
 		<div class="header-row">
-			<h1 id="boardTitle">Шахматы (10×10)</h1>
+			<h1 id="boardTitle">Ultimate Chess (10×10)</h1>
 			<div class="top-btns">
 				<button id="rosterBtn" class="btn-roster">⚙️ Фигуры</button>
 				<button id="extraBtn" class="btn-extra">📖 Extra</button>
@@ -617,17 +612,27 @@
 </div>
 
 <div id="authOverlay" class="overlay">
-	<div class="modal-box" style="max-width: 380px;">
+	<div class="modal-box" style="max-width: 420px;">
 		<h2>👤 Аккаунт игрока</h2>
-		<input id="authNick" type="text" placeholder="Никнейм (только для регистрации)" style="padding:10px; border-radius:6px; border:1px solid #444; background:#16161d; color:#fff;">
-		<input id="authEmail" type="email" placeholder="Email" style="padding:10px; border-radius:6px; border:1px solid #444; background:#16161d; color:#fff;">
-		<input id="authPass" type="password" placeholder="Пароль (минимум 6 символов)" style="padding:10px; border-radius:6px; border:1px solid #444; background:#16161d; color:#fff;">
-		<div id="authError" style="color:#ff7675; font-size:0.82rem; display:none;"></div>
-		<div style="display:flex; gap:8px;">
-			<button id="loginSubmitBtn" style="flex:1; background:#2e86de; font-weight:700;">Войти</button>
-			<button id="regSubmitBtn" style="flex:1; background:#00b894; color:#16161d; font-weight:700;">Регистрация</button>
+		<div id="authLoggedOutBlock">
+			<input id="authNick" type="text" placeholder="Никнейм (только для регистрации)" style="padding:10px; border-radius:6px; border:1px solid #444; background:#16161d; color:#fff; width:100%;">
+			<input id="authEmail" type="email" placeholder="Email" style="padding:10px; border-radius:6px; border:1px solid #444; background:#16161d; color:#fff; width:100%;">
+			<input id="authPass" type="password" placeholder="Пароль (минимум 6 символов)" style="padding:10px; border-radius:6px; border:1px solid #444; background:#16161d; color:#fff; width:100%;">
+			<div id="authError" style="color:#ff7675; font-size:0.82rem; display:none;"></div>
+			<div style="display:flex; gap:8px;">
+				<button id="loginSubmitBtn" style="flex:1; background:#2e86de; font-weight:700;">Войти</button>
+				<button id="regSubmitBtn" style="flex:1; background:#00b894; color:#16161d; font-weight:700;">Регистрация</button>
+			</div>
 		</div>
-		<button id="logoutBtn" style="background:#d63031; display:none;">Выйти из аккаунта</button>
+		<div id="authLoggedInBlock" style="display:none; flex-direction:column; gap:10px;">
+			<div id="profileHeader" style="display:flex; align-items:center; gap:12px; background:#16161d; padding:12px; border-radius:8px; border:1px solid #383848;"></div>
+			<div id="profileStatsGrid" class="profile-stats-grid"></div>
+			<label for="activeTitleSelect" style="margin-bottom:0;">Активный титул:</label>
+			<select id="activeTitleSelect">
+				<option value="auto">Авто (текущая лига)</option>
+			</select>
+			<button id="logoutBtn" style="background:#d63031;">Выйти из аккаунта</button>
+		</div>
 		<button id="closeAuthBtn" style="background:#4a4a5e;">Закрыть</button>
 	</div>
 </div>
@@ -729,6 +734,83 @@
 		return `<svg viewBox="0 0 45 45" style="width: 82%; height: 82%; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.45));"> <g fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: ${innerStroke};"> ${PIECE_SVGS[type]} </g> </svg>`;
 	}
 
+	// ==================== PST (Piece-Square Tables) ====================
+	// Нормализованные таблицы 8×8 для классических фигур, масштабируются под BOARD_SIZE.
+	const PST_RAW = {
+		p: [
+			[0,  0,  0,  0,  0,  0,  0,  0],
+			[50, 50, 50, 50, 50, 50, 50, 50],
+			[10, 10, 20, 30, 30, 20, 10, 10],
+			[5,  5, 10, 25, 25, 10,  5,  5],
+			[0,  0,  0, 20, 20,  0,  0,  0],
+			[5, -5,-10,  0,  0,-10, -5,  5],
+			[5, 10, 10,-20,-20, 10, 10,  5],
+			[0,  0,  0,  0,  0,  0,  0,  0]
+		],
+		n: [
+			[-50,-40,-30,-30,-30,-30,-40,-50],
+			[-40,-20,  0,  0,  0,  0,-20,-40],
+			[-30,  0, 10, 15, 15, 10,  0,-30],
+			[-30,  5, 15, 20, 20, 15,  5,-30],
+			[-30,  0, 15, 20, 20, 15,  0,-30],
+			[-30,  5, 10, 15, 15, 10,  5,-30],
+			[-40,-20,  0,  5,  5,  0,-20,-40],
+			[-50,-40,-30,-30,-30,-30,-40,-50]
+		],
+		b: [
+			[-20,-10,-10,-10,-10,-10,-10,-20],
+			[-10,  0,  0,  0,  0,  0,  0,-10],
+			[-10,  0,  5, 10, 10,  5,  0,-10],
+			[-10,  5,  5, 10, 10,  5,  5,-10],
+			[-10,  0, 10, 10, 10, 10,  0,-10],
+			[-10, 10, 10, 10, 10, 10, 10,-10],
+			[-10,  5,  0,  0,  0,  0,  5,-10],
+			[-20,-10,-10,-10,-10,-10,-10,-20]
+		],
+		r: [
+			[0,  0,  0,  0,  0,  0,  0,  0],
+			[5, 10, 10, 10, 10, 10, 10,  5],
+			[-5,  0,  0,  0,  0,  0,  0, -5],
+			[-5,  0,  0,  0,  0,  0,  0, -5],
+			[-5,  0,  0,  0,  0,  0,  0, -5],
+			[-5,  0,  0,  0,  0,  0,  0, -5],
+			[-5,  0,  0,  0,  0,  0,  0, -5],
+			[0,  0,  0,  5,  5,  0,  0,  0]
+		],
+		q: [
+			[-20,-10,-10, -5, -5,-10,-10,-20],
+			[-10,  0,  0,  0,  0,  0,  0,-10],
+			[-10,  0,  5,  5,  5,  5,  0,-10],
+			[-5,  0,  5,  5,  5,  5,  0, -5],
+			[0,  0,  5,  5,  5,  5,  0, -5],
+			[-10,  5,  5,  5,  5,  5,  0,-10],
+			[-10,  0,  5,  0,  0,  0,  0,-10],
+			[-20,-10,-10, -5, -5,-10,-10,-20]
+		],
+		k: [
+			[-30,-40,-40,-50,-50,-40,-40,-30],
+			[-30,-40,-40,-50,-50,-40,-40,-30],
+			[-30,-40,-40,-50,-50,-40,-40,-30],
+			[-30,-40,-40,-50,-50,-40,-40,-30],
+			[-20,-30,-30,-40,-40,-30,-30,-20],
+			[-10,-20,-20,-20,-20,-20,-20,-10],
+			[20, 20,  0,  0,  0,  0, 20, 20],
+			[20, 30, 10,  0,  0, 10, 30, 20]
+		]
+	};
+
+	// Нормализованная позиционная оценка: возвращает [0..1] по каждой оси.
+	function pstNormalized(pieceType, color, r, c) {
+		const raw = PST_RAW[pieceType];
+		if (!raw) return 0;
+		const R = BOARD_SIZE;
+		// Нормализуем координаты в 8×8 (r, c ∈ [0..7])
+		const nr = Math.min(7, Math.max(0, Math.round((r / (R - 1)) * 7)));
+		const nc = Math.min(7, Math.max(0, Math.round((c / (R - 1)) * 7)));
+		const rr = color === 'w' ? nr : 7 - nr;
+		return raw[rr][nc] / 100; // в «пешках»
+	}
+
 	let enabledSpecials = { c: true, w: true, a: true, d: true, h: true, s: true, g: true, e: true, i: true, m: true };
 	let sandboxState = { tool: 'play', placeColor: 'w', placeType: 'c' };
 
@@ -737,7 +819,9 @@
 		gameOver: false, isAnimating: false, enPassantTarget: null,
 		castlingRights: { wK: true, wQ: true, bK: true, bQ: true },
 		kingStartCol: 5, lastMove: null, moveHistory: [], hintMove: null,
-		captured: { w: [], b: [] }, timeWhite: 0, timeBlack: 0, timerInterval: null
+		captured: { w: [], b: [] }, timeWhite: 0, timeBlack: 0, timerInterval: null,
+		accuracy: { w: [], b: [] }, // массивы loss-ов для точности
+		accuracyFinal: { w: null, b: null }
 	};
 
 	const boardEl = document.getElementById('board');
@@ -800,6 +884,56 @@
 		blue:   { solid: 'rgba(52, 152, 219, 0.85)', ghost: 'rgba(52, 152, 219, 0.45)' }
 	};
 
+	// ==================== ЛИГИ И ТИТУЛЫ ====================
+	function getRankBadge(elo, activeTitle, isTopOne) {
+		if (activeTitle === 'jeweler') return '💎 Ювелир';
+		if (activeTitle === 'cyber') return '⚡ Кибер-стратег';
+		if (activeTitle === 'greatest') return '👑 Величайший';
+		if (isTopOne || elo >= 2000) return '👑 Величайший';
+		if (elo >= 1700) return '🔥 Мастер';
+		if (elo >= 1500) return '💎 Алмаз';
+		if (elo >= 1350) return '💠 Платина';
+		if (elo >= 1200) return '🥇 Золото';
+		if (elo >= 1050) return '🥈 Серебро';
+		if (elo >= 900) return '🥉 Бронза';
+		return '🌱 Новичок';
+	}
+
+	function getUserBadgeText() {
+		if (!onlineState.profile) return '';
+		const p = onlineState.profile;
+		const isTopOne = p.elo >= 2000;
+		return getRankBadge(p.elo, p.active_title || 'auto', isTopOne);
+	}
+
+	// ==================== ТОЧНОСТЬ (Lichess-формула) ====================
+	function accuracyFromLosses(losses) {
+		if (!losses || losses.length === 0) return null;
+		// loss в «пешках» (centipawn / 100). Усредняем.
+		const avgLoss = losses.reduce((a, b) => a + b, 0) / losses.length;
+		const avgCp = avgLoss * 100;
+		let acc = 103.1668 * Math.exp(-0.04354 * avgCp) - 3.1669;
+		acc = Math.max(0, Math.min(100, acc));
+		return Math.round(acc);
+	}
+
+	function getMoveLoss(bestScore, evalAfter, moverColor) {
+		const loss = moverColor === 'w' ? (bestScore - evalAfter) : (evalAfter - bestScore);
+		return Math.max(0, loss);
+	}
+
+	function recordAccuracy(moverColor, loss) {
+		if (!gameState.accuracy[moverColor]) gameState.accuracy[moverColor] = [];
+		gameState.accuracy[moverColor].push(loss);
+	}
+
+	function computeFinalAccuracy() {
+		gameState.accuracyFinal.w = accuracyFromLosses(gameState.accuracy.w);
+		gameState.accuracyFinal.b = accuracyFromLosses(gameState.accuracy.b);
+		return gameState.accuracyFinal;
+	}
+
+	// ==================== DRAWINGS ====================
 	function getDrawColorFromEvent(e) {
 		if (e.shiftKey) return 'green';
 		if (e.altKey) return 'red';
@@ -1067,7 +1201,7 @@
 	};
 
 	// ==================== ОНЛАЙН, АККАУНТЫ И ЭЛО ====================
-	let onlineState = { active: false, matchId: null, myColor: null, user: null, profile: null, channel: null, pollInterval: null };
+	let onlineState = { active: false, matchId: null, myColor: null, user: null, profile: null, channel: null, pollInterval: null, searching: false, searchingRoomId: null, searchStart: 0 };
 
 	const userInfoText = document.getElementById('userInfoText');
 	const openAuthBtn = document.getElementById('openAuthBtn');
@@ -1080,6 +1214,11 @@
 	const regSubmitBtn = document.getElementById('regSubmitBtn');
 	const logoutBtn = document.getElementById('logoutBtn');
 	const closeAuthBtn = document.getElementById('closeAuthBtn');
+	const authLoggedOutBlock = document.getElementById('authLoggedOutBlock');
+	const authLoggedInBlock = document.getElementById('authLoggedInBlock');
+	const profileHeader = document.getElementById('profileHeader');
+	const profileStatsGrid = document.getElementById('profileStatsGrid');
+	const activeTitleSelect = document.getElementById('activeTitleSelect');
 
 	const onlineLobbyOverlay = document.getElementById('onlineLobbyOverlay');
 	const onlineSizeSelect = document.getElementById('onlineSizeSelect');
@@ -1098,6 +1237,11 @@
 	const myRankBanner = document.getElementById('myRankBanner');
 	const closeLeaderboardBtn = document.getElementById('closeLeaderboardBtn');
 
+	async function fetchTopProfileIds() {
+		const { data } = await sbClient.from('profiles').select('id, elo').order('elo', { ascending: false }).limit(1);
+		return data && data.length > 0 ? data[0].id : null;
+	}
+
 	leaderboardBtn.onclick = async () => {
 		leaderboardList.innerHTML = '<div style="text-align:center; color:#aaa;">Загрузка рейтинга...</div>';
 		myRankBanner.textContent = '';
@@ -1105,7 +1249,7 @@
 
 		const { data: allProfiles, error } = await sbClient
 			.from('profiles')
-			.select('id, username, elo, wins, losses')
+			.select('id, username, elo, wins, losses, draws, active_title')
 			.order('elo', { ascending: false })
 			.limit(100);
 
@@ -1114,11 +1258,14 @@
 			return;
 		}
 
+		const topId = allProfiles[0]?.id || null;
+
 		if (onlineState.user) {
 			const myIdx = allProfiles.findIndex(p => p.id === onlineState.user.id);
 			if (myIdx > -1) {
 				const me = allProfiles[myIdx];
-				myRankBanner.innerHTML = `Твоё место: <b>#${myIdx + 1}</b> • <b>${me.username}</b> (🏆 ${me.elo} Эло)`;
+				const badge = getRankBadge(me.elo, me.active_title || 'auto', me.id === topId);
+				myRankBanner.innerHTML = `Твоё место: <b>#${myIdx + 1}</b> • ${badge} <b>${me.username}</b> (🏆 ${me.elo} Эло)`;
 			} else {
 				myRankBanner.textContent = 'Ты пока вне топ-100';
 			}
@@ -1130,10 +1277,11 @@
 		allProfiles.slice(0, 20).forEach((p, idx) => {
 			const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
 			const isMe = onlineState.user && p.id === onlineState.user.id;
+			const badge = getRankBadge(p.elo, p.active_title || 'auto', p.id === topId);
 			const row = document.createElement('div');
 			row.style.cssText = `display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:6px; background:${isMe ? '#2d2d44' : '#16161d'}; border:1px solid ${isMe ? '#6c5ce7' : '#323242'}; font-size:0.88rem;`;
 			row.innerHTML = `
-				<span><b>${medal}</b> ${p.username} <span style="color:#888; font-size:0.78rem;">(${p.wins || 0}W / ${p.losses || 0}L)</span></span>
+				<span><b>${medal}</b> ${badge} ${p.username} <span style="color:#888; font-size:0.78rem;">(${p.wins || 0}W / ${p.losses || 0}L / ${p.draws || 0}D)</span></span>
 				<span style="font-weight:800; color:#fdcb6e;">🏆 ${p.elo}</span>
 			`;
 			leaderboardList.appendChild(row);
@@ -1156,6 +1304,64 @@
 		resetBtn.style.background = locked ? '#d63031' : '#2e86de';
 	}
 
+	function renderProfilePanel() {
+		if (!onlineState.profile) {
+			authLoggedOutBlock.style.display = 'block';
+			authLoggedInBlock.style.display = 'none';
+			return;
+		}
+		authLoggedOutBlock.style.display = 'none';
+		authLoggedInBlock.style.display = 'flex';
+
+		const p = onlineState.profile;
+		const isTopOne = p.elo >= 2000;
+		const badge = getRankBadge(p.elo, p.active_title || 'auto', isTopOne);
+		const total = (p.wins || 0) + (p.losses || 0) + (p.draws || 0);
+		const winrate = total > 0 ? Math.round(((p.wins || 0) / total) * 100) : 0;
+
+		profileHeader.innerHTML = `
+			<div style="width:52px; height:52px; border-radius:50%; background:#2b2b36; border:2px solid #6c5ce7; display:flex; align-items:center; justify-content:center; font-size:1.6rem;">👤</div>
+			<div style="display:flex; flex-direction:column; gap:2px;">
+				<div style="font-weight:800; font-size:1.1rem; color:#fff;">${p.username}</div>
+				<div style="font-size:0.85rem; color:#fdcb6e;">${badge} • 🏆 ${p.elo} Эло</div>
+			</div>
+		`;
+
+		profileStatsGrid.innerHTML = `
+			<div class="profile-stat"><span class="label">Пиковый Эло</span><span class="value gold">${p.max_elo || p.elo || 0}</span></div>
+			<div class="profile-stat"><span class="label">Всего партий</span><span class="value">${total}</span></div>
+			<div class="profile-stat"><span class="label">Победы</span><span class="value green">${p.wins || 0}</span></div>
+			<div class="profile-stat"><span class="label">Поражения</span><span class="value red">${p.losses || 0}</span></div>
+			<div class="profile-stat"><span class="label">Ничьи</span><span class="value blue">${p.draws || 0}</span></div>
+			<div class="profile-stat"><span class="label">Винрейт</span><span class="value">${winrate}%</span></div>
+			<div class="profile-stat"><span class="label">💎 Бриллиантовых</span><span class="value cyan">${p.brilliant_moves || 0}</span></div>
+			<div class="profile-stat"><span class="label">Текущая лига</span><span class="value">${badge}</span></div>
+		`;
+
+		// Заполняем селект титулов
+		const opts = [
+			{ v: 'auto', label: 'Авто (текущая лига)', unlocked: true },
+			{ v: 'jeweler', label: '💎 Ювелир (10 бриллиантовых)', unlocked: (p.brilliant_moves || 0) >= 10 },
+			{ v: 'cyber', label: '⚡ Кибер-стратег (10 партий)', unlocked: total >= 10 },
+			{ v: 'greatest', label: '👑 Величайший (2000+ Эло)', unlocked: (p.elo || 0) >= 2000 }
+		];
+		const current = p.active_title || 'auto';
+		activeTitleSelect.innerHTML = opts.map(o =>
+			`<option value="${o.v}" ${o.v === current ? 'selected' : ''} ${o.unlocked ? '' : 'disabled'}>${o.label}${o.unlocked ? '' : ' (🔒)'}</option>`
+		).join('');
+	}
+
+	activeTitleSelect.onchange = async () => {
+		if (!onlineState.user || !onlineState.profile) return;
+		const v = activeTitleSelect.value;
+		const { error } = await sbClient.from('profiles').update({ active_title: v }).eq('id', onlineState.user.id);
+		if (!error) {
+			onlineState.profile.active_title = v;
+			renderProfilePanel();
+			userInfoText.innerHTML = `👤 <b>${onlineState.profile.username}</b> • ${getUserBadgeText()} • 🏆 ${onlineState.profile.elo}`;
+		}
+	};
+
 	async function refreshUserSession() {
 		const { data: { user } } = await sbClient.auth.getUser();
 		onlineState.user = user;
@@ -1163,15 +1369,18 @@
 			const { data: prof } = await sbClient.from('profiles').select('*').eq('id', user.id).single();
 			onlineState.profile = prof;
 			if (prof) {
-				userInfoText.innerHTML = `👤 <b>${prof.username}</b> • 🏆 ${prof.elo}`;
+				userInfoText.innerHTML = `👤 <b>${prof.username}</b> • ${getRankBadge(prof.elo, prof.active_title || 'auto', prof.elo >= 2000)} • 🏆 ${prof.elo}`;
 				openAuthBtn.textContent = 'Профиль';
 				logoutBtn.style.display = 'block';
 			}
+			renderProfilePanel();
 		} else {
 			onlineState.profile = null;
 			userInfoText.textContent = '👤 Гость (Офлайн)';
 			openAuthBtn.textContent = 'Войти';
 			logoutBtn.style.display = 'none';
+			authLoggedOutBlock.style.display = 'block';
+			authLoggedInBlock.style.display = 'none';
 		}
 	}
 
@@ -1242,6 +1451,10 @@
 
 	closeLobbyBtn.onclick = () => {
 		onlineLobbyOverlay.classList.remove('active');
+		// Остановить поиск, если активен
+		if (onlineState.searching) {
+			stopSmartSearch();
+		}
 		if (!onlineState.active) {
 			modeSelect.value = 'bot';
 			diffSelect.style.display = 'block';
@@ -1252,48 +1465,119 @@
 		}
 	};
 
+	// ==================== УМНЫЙ ПОДБОР СОПЕРНИКА (ступенчатый) ====================
+	function stopSmartSearch() {
+		onlineState.searching = false;
+		if (onlineState.pollInterval) { clearInterval(onlineState.pollInterval); onlineState.pollInterval = null; }
+	}
+
+	async function tryFindMatchWindow(myElo, size, mode16, timeCtrl, windowElo) {
+		const { data: candidates } = await sbClient
+			.from('matches')
+			.select('*')
+			.eq('status', 'waiting')
+			.eq('board_size', size)
+			.eq('mode_16', mode16)
+			.eq('time_control', timeCtrl)
+			.neq('white_id', onlineState.user.id)
+			.order('created_at', { ascending: true })
+			.limit(20);
+		if (!candidates || candidates.length === 0) return null;
+		// Ищем ближайшего по Эло в пределах окна
+		let best = null;
+		let bestDiff = Infinity;
+		for (const c of candidates) {
+			if (typeof c.white_elo !== 'number') continue;
+			const diff = Math.abs(c.white_elo - myElo);
+			if (diff <= windowElo && diff < bestDiff) { best = c; bestDiff = diff; }
+		}
+		return best;
+	}
+
+	async function deleteOwnRoom(roomId) {
+		if (!roomId) return;
+		try { await sbClient.from('matches').delete().eq('id', roomId).eq('white_id', onlineState.user.id); } catch (e) { console.warn('delete own room failed', e); }
+	}
+
 	findMatchBtn.onclick = async () => {
 		const size = parseInt(onlineSizeSelect.value, 10);
 		const mode16 = size === 16 ? online16Mode.value : 'all';
 		const timeCtrl = parseInt(onlineTimeSelect.value, 10);
+		const myElo = onlineState.profile?.elo || 1000;
 
-		lobbyStatus.textContent = 'Ищем соперника...';
+		if (onlineState.searching) return; // уже ищем
+		onlineState.searching = true;
+		onlineState.searchStart = Date.now();
 		findMatchBtn.disabled = true;
 
-		const { data: waitingMatches } = await sbClient
-			.from('matches').select('*')
-			.eq('status', 'waiting').eq('board_size', size).eq('mode_16', mode16).eq('time_control', timeCtrl)
-			.neq('white_id', onlineState.user.id).limit(1);
+		applyOnlineRoster(size, mode16);
+		sizeSelect.value = size;
+		timeSelect.value = timeCtrl;
 
-		if (waitingMatches && waitingMatches.length > 0) {
-			const match = waitingMatches[0];
-			const { data: updated, error } = await sbClient
-				.from('matches')
-				.update({ status: 'playing', black_id: onlineState.user.id, black_name: onlineState.profile.username })
-				.eq('id', match.id).select().single();
-			findMatchBtn.disabled = false;
-			if (!error && updated) await startOnlineSession(updated, 'b');
-		} else {
-			applyOnlineRoster(size, mode16);
-			sizeSelect.value = size;
-			timeSelect.value = timeCtrl;
+		// Создаём свою комнату сразу
+		let myRoomId = null;
+		{
 			initGame();
-
 			const { data: created, error } = await sbClient
 				.from('matches')
 				.insert({
 					status: 'waiting', board_size: size, mode_16: mode16, time_control: timeCtrl,
 					white_id: onlineState.user.id, white_name: onlineState.profile.username,
+					white_elo: myElo,
 					board_json: gameState.board, turn: 'w', captured_json: gameState.captured, castling_json: gameState.castlingRights,
 					white_time: timeCtrl, black_time: timeCtrl
 				})
 				.select().single();
-			findMatchBtn.disabled = false;
 			if (!error && created) {
-				lobbyStatus.textContent = `Комната создана (${size}×${size}). Ожидаем второго игрока...`;
+				myRoomId = created.id;
+				onlineState.searchingRoomId = myRoomId;
 				subscribeToMatch(created.id, 'w');
+			} else {
+				lobbyStatus.textContent = 'Ошибка создания комнаты: ' + (error?.message || '');
+				findMatchBtn.disabled = false;
+				onlineState.searching = false;
+				return;
 			}
 		}
+
+		// Цикл поиска
+		const tick = async () => {
+			if (!onlineState.searching) return;
+			if (!onlineState.searchingRoomId) return; // комнату уже заняли / вышли
+			const elapsed = Date.now() - onlineState.searchStart;
+			let windowElo;
+			if (elapsed < 10000) windowElo = 150;
+			else if (elapsed < 25000) windowElo = 300;
+			else windowElo = Infinity;
+
+			const winText = windowElo === Infinity ? '∞' : `±${windowElo}`;
+			const sec = Math.floor(elapsed / 1000);
+			lobbyStatus.textContent = `🔍 Ищем соперника (окно ${winText})… ${sec} сек. Комната создана, ожидаем.`;
+
+			// Пробуем найти чужую комнату
+			const found = await tryFindMatchWindow(myElo, size, mode16, timeCtrl, windowElo);
+			if (found && onlineState.searching && onlineState.searchingRoomId) {
+				// Заходим в чужую комнату как чёрные
+				const { data: updated, error } = await sbClient
+					.from('matches')
+					.update({ status: 'playing', black_id: onlineState.user.id, black_name: onlineState.profile.username, black_elo: myElo })
+					.eq('id', found.id).select().single();
+				if (!error && updated) {
+					// Удаляем свою комнату
+					const myId = onlineState.searchingRoomId;
+					stopSmartSearch();
+					await deleteOwnRoom(myId);
+					findMatchBtn.disabled = false;
+					onlineLobbyOverlay.classList.remove('active');
+					await startOnlineSession(updated, 'b');
+					return;
+				}
+			}
+
+			// Следующий тик
+			setTimeout(tick, 1000);
+		};
+		tick();
 	};
 
 	function applyOnlineRoster(size, mode16) {
@@ -1309,6 +1593,7 @@
 		gameState.gameOver = true;
 		if (gameState.timerInterval) clearInterval(gameState.timerInterval);
 		if (onlineState.pollInterval) { clearInterval(onlineState.pollInterval); onlineState.pollInterval = null; }
+		stopSmartSearch();
 
 		const isTimeout = gameState.timeWhite <= 0 || gameState.timeBlack <= 0;
 		const isCheckmateOrStalemate = !hasAnyLegalMoves(gameState.board, gameState.turn);
@@ -1331,6 +1616,22 @@
 		}
 
 		statusEl.textContent = finishMsg;
+
+		// Обновляем max_elo и draws (Вариант B — на клиенте)
+		(async () => {
+			if (!onlineState.user) return;
+			try {
+				const { data: prof } = await sbClient.from('profiles').select('elo, max_elo, draws, wins, losses').eq('id', onlineState.user.id).single();
+				if (!prof) return;
+				const newMaxElo = Math.max(prof.max_elo || 0, prof.elo || 0);
+				const isDraw = m.winner === 'draw';
+				await sbClient.from('profiles').update({
+					max_elo: newMaxElo,
+					draws: (prof.draws || 0) + (isDraw ? 1 : 0)
+				}).eq('id', onlineState.user.id);
+			} catch (e) { console.warn('profile max_elo/draws update failed', e); }
+		})();
+
 		setControlsLocked(false);
 		refreshUserSession();
 	}
@@ -1380,6 +1681,7 @@
 
 	async function startOnlineSession(match, myColor) {
 		onlineLobbyOverlay.classList.remove('active');
+		stopSmartSearch();
 		onlineState.active = true;
 		onlineState.matchId = match.id;
 		onlineState.myColor = myColor;
@@ -1400,7 +1702,6 @@
 		renderBoard();
 		if (myColor === 'b') subscribeToMatch(match.id, 'b');
 
-		// Страховочный polling: проверка finished + синхронизация времени соперника
 		if (onlineState.pollInterval) clearInterval(onlineState.pollInterval);
 		onlineState.pollInterval = setInterval(async () => {
 			if (!onlineState.active || !onlineState.matchId) return;
@@ -1414,7 +1715,6 @@
 			if (m.status === 'finished' && !gameState.gameOver) {
 				handleOnlineMatchFinished(m);
 			} else {
-				// Подтягиваем ТОЛЬКО время соперника, чтобы свой таймер не откатывался
 				let clockChanged = false;
 				if (onlineState.myColor === 'w') {
 					if (typeof m.black_time === 'number' && m.black_time !== gameState.timeBlack) {
@@ -1433,14 +1733,17 @@
 
 		const { data: playersData } = await sbClient
 			.from('profiles')
-			.select('id, username, elo')
+			.select('id, username, elo, active_title')
 			.in('id', [match.white_id, match.black_id]);
 
 		const wProf = playersData?.find(p => p.id === match.white_id);
 		const bProf = playersData?.find(p => p.id === match.black_id);
 
-		const wText = wProf ? `⚪ ${wProf.username} (🏆 ${wProf.elo})` : `⚪ ${match.white_name}`;
-		const bText = bProf ? `⚫ ${bProf.username} (🏆 ${bProf.elo})` : `⚫ ${match.black_name}`;
+		const wBadge = wProf ? getRankBadge(wProf.elo, wProf.active_title || 'auto', wProf.elo >= 2000) : '';
+		const bBadge = bProf ? getRankBadge(bProf.elo, bProf.active_title || 'auto', bProf.elo >= 2000) : '';
+
+		const wText = wProf ? `⚪ ${wBadge} ${wProf.username} (🏆 ${wProf.elo})` : `⚪ ${match.white_name}`;
+		const bText = bProf ? `⚫ ${bBadge} ${bProf.username} (🏆 ${bProf.elo})` : `⚫ ${match.black_name}`;
 
 		whitePlayerLabel.textContent = wText;
 		blackPlayerLabel.textContent = bText;
@@ -1470,6 +1773,7 @@
 	function leaveOnlineMatch() {
 		if (onlineState.channel) sbClient.removeChannel(onlineState.channel);
 		if (onlineState.pollInterval) { clearInterval(onlineState.pollInterval); onlineState.pollInterval = null; }
+		stopSmartSearch();
 		onlineState.active = false;
 		onlineState.matchId = null;
 		onlineState.myColor = null;
@@ -1584,7 +1888,7 @@
 		const sqSize = Math.max(minSq, Math.min(maxSq, Math.floor(availableWidth / BOARD_SIZE)));
 
 		document.documentElement.style.setProperty('--sq-size', `${sqSize}px`);
-		titleEl.textContent = `Шахматы (${BOARD_SIZE}×${BOARD_SIZE})`;
+		titleEl.textContent = `Ultimate Chess (${BOARD_SIZE}×${BOARD_SIZE})`;
 	}
 
 	let resizeDebounceTimer = null;
@@ -1721,7 +2025,8 @@
 			gameOver: false, isAnimating: false, enPassantTarget: null,
 			castlingRights: { wK: true, wQ: true, bK: true, bQ: true },
 			kingStartCol: gameState.kingStartCol, lastMove: null, moveHistory: [], hintMove: null,
-			captured: { w: [], b: [] }, timeWhite: 0, timeBlack: 0, timerInterval: null
+			captured: { w: [], b: [] }, timeWhite: 0, timeBlack: 0, timerInterval: null,
+			accuracy: { w: [], b: [] }, accuracyFinal: { w: null, b: null }
 		};
 		historyEl.innerHTML = '';
 		updateEvalBar(0);
@@ -1907,6 +2212,17 @@
 		necroOverlay.classList.add('active');
 	}
 
+	// Получить оценку позиции с точки зрения movingColor после хода (с depth 2)
+	function evaluateAfterMoveDepth2(boardBefore, from, to, movingColor) {
+		const boardAfter = simulateMove(boardBefore, from, to, movingColor);
+		// Соперник теперь ходит, потом мы оцениваем
+		const enemy = movingColor === 'w' ? 'b' : 'w';
+		const enemyAnalysis = analyzePosition(boardAfter, enemy);
+		// evalAfter с точки зрения movingColor
+		const evalAfter = movingColor === 'w' ? -enemyAnalysis.score : enemyAnalysis.score;
+		return { boardAfter, evalAfter, enemyBest: enemyAnalysis.bestMove };
+	}
+
 	function executeMoveLogic(from, to) {
 		undoStack.push({
 			board: cloneBoard(gameState.board),
@@ -1915,12 +2231,14 @@
 			enPassantTarget: gameState.enPassantTarget ? { ...gameState.enPassantTarget } : null,
 			lastMove: gameState.lastMove ? { ...gameState.lastMove } : null,
 			captured: { w: [...gameState.captured.w], b: [...gameState.captured.b] },
-			moveHistory: [...gameState.moveHistory]
+			moveHistory: [...gameState.moveHistory],
+			accuracy: { w: [...gameState.accuracy.w], b: [...gameState.accuracy.b] }
 		});
 
 		gameState.hintMove = null;
 		const moverColor = gameState.turn;
-		const analysisBefore = analyzePosition(gameState.board, moverColor);
+		const boardBefore = cloneBoard(gameState.board);
+		const analysisBefore = analyzePosition(boardBefore, moverColor);
 
 		const piece = gameState.board[from.r][from.c];
 		const targetPiece = gameState.board[to.r][to.c];
@@ -1941,6 +2259,8 @@
 			const evalAfter = analyzePosition(gameState.board, gameState.turn).score;
 			updateEvalBar(evalAfter);
 			const quality = classifyMoveQuality(analysisBefore, evalAfter, moverColor, from, to, gameState.board);
+			const loss = getMoveLoss(analysisBefore.score, evalAfter, moverColor);
+			recordAccuracy(moverColor, loss);
 			const lastIdx = gameState.moveHistory.length - 1;
 			gameState.moveHistory[lastIdx] += ` <span class="move-badge ${quality.cls}">${quality.label}</span>`;
 			historyEl.innerHTML = gameState.moveHistory.join('<br>');
@@ -1961,6 +2281,8 @@
 				const evalAfter = analyzePosition(gameState.board, gameState.turn).score;
 				updateEvalBar(evalAfter);
 				const quality = classifyMoveQuality(analysisBefore, evalAfter, moverColor, from, to, gameState.board);
+				const loss = getMoveLoss(analysisBefore.score, evalAfter, moverColor);
+				recordAccuracy(moverColor, loss);
 				const lastIdx = gameState.moveHistory.length - 1;
 				gameState.moveHistory[lastIdx] += ` <span class="move-badge ${quality.cls}">${quality.label}</span>`;
 				historyEl.innerHTML = gameState.moveHistory.join('<br>');
@@ -2040,12 +2362,22 @@
 		endTurnCleanup();
 
 		if (!needsPromotion) {
-			const evalAfter = analyzePosition(gameState.board, gameState.turn).score;
+			// depth 2: учитываем лучший ответ соперника
+			const { evalAfter } = evaluateAfterMoveDepth2(boardBefore, from, to, moverColor);
 			updateEvalBar(evalAfter);
 			const quality = (moverColor === 'b' && botPendingQuality)
 				? botPendingQuality
 				: classifyMoveQuality(analysisBefore, evalAfter, moverColor, from, to, gameState.board);
 			botPendingQuality = null;
+			const loss = getMoveLoss(analysisBefore.score, evalAfter, moverColor);
+			recordAccuracy(moverColor, loss);
+
+			// Бриллиантовый ход в онлайне — инкрементим brilliant_moves (только свои)
+			if (onlineState.active && quality.label.includes('Блестящий') && onlineState.user && onlineState.profile) {
+				sbClient.rpc('increment_brilliant', { p_user_id: onlineState.user.id }).catch(() => {});
+				// fallback: если RPC нет — попробуем update
+			}
+
 			const lastIdx = gameState.moveHistory.length - 1;
 			gameState.moveHistory[lastIdx] += ` <span class="move-badge ${quality.cls}">${quality.label}</span>`;
 			historyEl.innerHTML = gameState.moveHistory.join('<br>');
@@ -2088,14 +2420,16 @@
 		if (isInsufficientMaterial(gameState.board)) {
 			gameState.gameOver = true;
 			if (gameState.timerInterval) clearInterval(gameState.timerInterval);
-			statusEl.textContent = 'Ничья! Недостаточно материала';
+			const acc = computeFinalAccuracy();
+			statusEl.textContent = `Ничья! Недостаточно материала • Точность: Белые ${acc.w ?? '—'}% • Чёрные ${acc.b ?? '—'}%`;
 			updateClockUI();
 			return;
 		}
 		if (onlineState.active && gameState.moveHistory.length >= 250) {
 			gameState.gameOver = true;
 			if (gameState.timerInterval) clearInterval(gameState.timerInterval);
-			statusEl.textContent = 'Ничья! Достигнут лимит ходов (125)';
+			const acc = computeFinalAccuracy();
+			statusEl.textContent = `Ничья! Лимит ходов (125) • Точность: Белые ${acc.w ?? '—'}% • Чёрные ${acc.b ?? '—'}%`;
 			updateClockUI();
 			return;
 		}
@@ -2104,7 +2438,9 @@
 		if (!hasMoves) {
 			gameState.gameOver = true;
 			if (gameState.timerInterval) clearInterval(gameState.timerInterval);
-			statusEl.textContent = inCheck ? `Мат! Победили ${gameState.turn === 'w' ? 'чёрные' : 'белые'}` : 'Пат! Ничья';
+			const acc = computeFinalAccuracy();
+			const accText = ` • Точность: Белые ${acc.w ?? '—'}% • Чёрные ${acc.b ?? '—'}%`;
+			statusEl.textContent = (inCheck ? `Мат! Победили ${gameState.turn === 'w' ? 'чёрные' : 'белые'}` : 'Пат! Ничья') + accText;
 			updateClockUI();
 		} else {
 			statusEl.textContent = `Ход ${gameState.turn === 'w' ? 'белых' : 'чёрных'}${inCheck ? ' (Шах!)' : ''}`;
@@ -2160,8 +2496,16 @@
 			for (let c = 0; c < BOARD_SIZE; c++) {
 				const p = b[r][c];
 				if (!p) continue;
-				const centerBonus = (BOARD_SIZE - (Math.abs(r - center) + Math.abs(c - center))) * 0.03;
-				const val = PIECE_META[p.type].val + centerBonus;
+				const centerBonus = (BOARD_SIZE - (Math.abs(r - center) + Math.abs(c - center))) * 0.02;
+				let pstVal = 0;
+				if (PST_RAW[p.type]) {
+					pstVal = pstNormalized(p.type, p.color, r, c);
+				} else {
+					// Особые фигуры — небольшой бонус за контроль центра
+					const centerDist = Math.abs(r - center) + Math.abs(c - center);
+					pstVal = (BOARD_SIZE - centerDist) * 0.01;
+				}
+				const val = PIECE_META[p.type].val + centerBonus + pstVal;
 				total += p.color === 'w' ? val : -val;
 			}
 		}
@@ -2496,10 +2840,7 @@
 		if (!boardBefore || !from || !to) return { label: '', cls: '' };
 		const analysisBefore = analyzePosition(boardBefore, movingColor);
 		analysisBefore.capturedVal = boardBefore[to.r][to.c] ? PIECE_META[boardBefore[to.r][to.c].type].val : 0;
-		const boardAfter = simulateMove(boardBefore, from, to, movingColor);
-		const enemy = movingColor === 'w' ? 'b' : 'w';
-		const analysisAfterEnemy = analyzePosition(boardAfter, enemy);
-		const evalAfter = movingColor === 'w' ? -analysisAfterEnemy.score : analysisAfterEnemy.score;
+		const { boardAfter, evalAfter } = evaluateAfterMoveDepth2(boardBefore, from, to, movingColor);
 		return classifyMoveQuality(analysisBefore, evalAfter, movingColor, from, to, boardAfter);
 	}
 
