@@ -1284,7 +1284,8 @@
 				.insert({
 					status: 'waiting', board_size: size, mode_16: mode16, time_control: timeCtrl,
 					white_id: onlineState.user.id, white_name: onlineState.profile.username,
-					board_json: gameState.board, turn: 'w', captured_json: gameState.captured, castling_json: gameState.castlingRights
+					board_json: gameState.board, turn: 'w', captured_json: gameState.captured, castling_json: gameState.castlingRights,
+					white_time: timeCtrl, black_time: timeCtrl
 				})
 				.select().single();
 			findMatchBtn.disabled = false;
@@ -1352,6 +1353,10 @@
 					gameState.castlingRights = m.castling_json || gameState.castlingRights;
 					gameState.enPassantTarget = m.en_passant_json || null;
 
+					if (typeof m.white_time === 'number') gameState.timeWhite = m.white_time;
+					if (typeof m.black_time === 'number') gameState.timeBlack = m.black_time;
+					updateClockUI();
+
 					if (prevLastMove && prevLastMove.from && prevLastMove.to) {
 						const oppColor = myColor === 'w' ? 'b' : 'w';
 						const quality = evaluateMoveQuality(prevBoard, prevLastMove.from, prevLastMove.to, oppColor);
@@ -1383,6 +1388,9 @@
 		timeSelect.value = match.time_control;
 		initGame();
 		if (match.board_json) gameState.board = match.board_json;
+		if (typeof match.white_time === 'number') gameState.timeWhite = match.white_time;
+		if (typeof match.black_time === 'number') gameState.timeBlack = match.black_time;
+		updateClockUI();
 		setControlsLocked(true);
 		resetHintsForMode();
 		const isBlack = myColor === 'b';
@@ -1392,19 +1400,34 @@
 		renderBoard();
 		if (myColor === 'b') subscribeToMatch(match.id, 'b');
 
-		// Страховочный polling на случай, если Realtime не сработал
+		// Страховочный polling: проверка finished + синхронизация времени соперника
 		if (onlineState.pollInterval) clearInterval(onlineState.pollInterval);
 		onlineState.pollInterval = setInterval(async () => {
 			if (!onlineState.active || !onlineState.matchId) return;
 			if (gameState.gameOver) return;
 			const { data: m } = await sbClient
 				.from('matches')
-				.select('status, winner, last_move, board_json, turn, captured_json, castling_json, en_passant_json')
+				.select('status, winner, last_move, board_json, turn, captured_json, castling_json, en_passant_json, white_time, black_time')
 				.eq('id', onlineState.matchId)
 				.single();
 			if (!m) return;
 			if (m.status === 'finished' && !gameState.gameOver) {
 				handleOnlineMatchFinished(m);
+			} else {
+				// Подтягиваем ТОЛЬКО время соперника, чтобы свой таймер не откатывался
+				let clockChanged = false;
+				if (onlineState.myColor === 'w') {
+					if (typeof m.black_time === 'number' && m.black_time !== gameState.timeBlack) {
+						gameState.timeBlack = m.black_time;
+						clockChanged = true;
+					}
+				} else {
+					if (typeof m.white_time === 'number' && m.white_time !== gameState.timeWhite) {
+						gameState.timeWhite = m.white_time;
+						clockChanged = true;
+					}
+				}
+				if (clockChanged) updateClockUI();
 			}
 		}, 3000);
 
@@ -1428,7 +1451,8 @@
 		if (!onlineState.active || !onlineState.matchId) return;
 		await sbClient.from('matches').update({
 			board_json: gameState.board, turn: gameState.turn, last_move: gameState.lastMove,
-			captured_json: gameState.captured, castling_json: gameState.castlingRights, en_passant_json: gameState.enPassantTarget
+			captured_json: gameState.captured, castling_json: gameState.castlingRights, en_passant_json: gameState.enPassantTarget,
+			white_time: gameState.timeWhite, black_time: gameState.timeBlack
 		}).eq('id', onlineState.matchId);
 		if (gameState.gameOver) {
 			const inCheck = isKingInCheck(gameState.board, gameState.turn);
